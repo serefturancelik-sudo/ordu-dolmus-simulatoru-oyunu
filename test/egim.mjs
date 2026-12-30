@@ -1,0 +1,4 @@
+// hat boyunca yol eğimi: en dik yerler
+import fs from 'fs'; import { gunzipSync } from 'zlib'; import { paketAc, Cografya, hatNokta } from '../js/veri.js';
+const b = gunzipSync(fs.readFileSync(new URL('../data/temel.bin', import.meta.url))), g = new Cografya(paketAc(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)));
+for (const h of g.m.rota) h.yon.forEach((y, i) => { const { X, Y, Z, S, E } = hatNokta(g, y), L = []; for (let k = 2; k < X.length; k++) { const d = Math.hypot(X[k] - X[k - 2], Y[k] - Y[k - 2]); if (d > 4) L.push([+(100 * (Z[k] - Z[k - 2]) / d).toFixed(0), Math.round(S[k]), g.eF[E[k]]]); } L.sort((a, b) => b[0] - a[0]); const T = []; for (const q of L) if (T.every(t => Math.abs(t[1] - q[1]) > 40)) { T.push(q); if (T.length > 4) break; } console.log(h.k, i, 'en dik % / s / bayrak', JSON.stringify(T)); });

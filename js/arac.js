@@ -23,7 +23,7 @@ export class Arac {
     if (cam) { const on = q.ad === 'camOn'; const m = this['camM' + (on ? 1 : 0)] ||= camKur(camMat(on)); P.o = this._ek(g, G, m, q, 1000 + (on ? 1 : 0), false); return; }
     if (q.t === 'kayis') { const n = q.l.length, m = aracMat(q.s, q.o, 0), I = this.kayis = new THREE.InstancedMesh(G, m, n); this._kabinKanca(I, -1000); I.matrixAutoUpdate = false; g.add(I); this.kq = q; return; }
     P.o = this._ek(g, G, aracMat(q.s, q.o, q.t === 'dis' || q.t === 'silecek' ? 1 : 0), q, q.t === 'dis' ? -999 : -1000, !['ibre', 'sarkac', 'pedal', 'silecek'].includes(q.t));
-    if (q.t === 'ayna') { const w = q.w, h = q.h, D = dortgenler([[{ p: [0, 0, .004], s: [w, 0, 0], u: [0, h, 0], i: 0 }, [0, 0, 1, 1]]]); const m = aynaMat(null); this._ek(g, D, m, null, -998, false); (this.aynalar ||= []).push({ ad: q.ad, g, w, h, m }); }
+    if (q.t === 'ayna') { const w = q.w, h = q.h, D = dortgenler([[{ p: [0, 0, q.ad === 'aynaIc' ? .006 : .015], s: [w, 0, 0], u: [0, h, 0], i: 0 }, [0, 0, 1, 1]]]); const m = aynaMat(null); this._ek(g, D, m, null, -998, false); (this.aynalar ||= []).push({ ad: q.ad, g, w, h, m }); }
   }
   _etiketler() {
     const L = this.m.et, D = this.D, st = L.filter(e => e.i !== 2 && e.ad !== 'gosterge'), A = this.atlas = etiketAtlas(st, D); this.etM = {}; const par = ad => (this.par[ad] || this.par.ic).g; for (const k in A.gr) { const dis = k === 'dis', m = this.etM[dis] ||= etiketMat(A.doku, dis); this._ek(k && !dis ? par(k) : this.govde, dortgenler(A.gr[k]), m, null, -990, false); }
