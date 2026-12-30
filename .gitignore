@@ -1,0 +1,13 @@
+node_modules/
+__pycache__/
+*.pyc
+*.log
+.env*
+.DS_Store
+# ham harita indirmeleri
+araclar/data/
+# test ekran görüntüleri
+test/cik/
+test/*.png
+test/*.jpg
+test/*.svg

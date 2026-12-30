@@ -1,0 +1,3 @@
+<!DOCTYPE html><script type="importmap">{"imports":{"three":"/lib/three.module.min.js"}}</script><script type="module">
+import { aracGeo, buyukGeo } from '/js/tasit.js'; import { lambaGeo } from '/js/esya.js'; const o={}; const n=g=>g.index.count/3; aracGeo().forEach((a,i)=>o['arac'+i]=[n(a.y),n(a.u)]); for(const k of ['minibus','otobus','kamyon']) { const b=buyukGeo(k); o[k]=[n(b.y),n(b.u)]; } [0,1,2].forEach(t=>o['lamba'+t]=[n(lambaGeo(t,false)),n(lambaGeo(t,true))]); window.SONUC=o;
+</script>

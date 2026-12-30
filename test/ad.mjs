@@ -1,0 +1,4 @@
+import fs from 'fs'; import { paketAc, Cografya } from '../js/veri.js'; import { gunzipSync } from 'zlib';
+const b=gunzipSync(fs.readFileSync(new URL('../data/temel.bin',import.meta.url).pathname)); const g=new Cografya(paketAc(b.buffer.slice(b.byteOffset,b.byteOffset+b.length)));
+for(let e=0;e<g.ne;e++){ const a=g.ad[g.eN[e]]; if(/s[ıi]rr[ıi] ?pa|s[uü]leyman fel|ismet ?pa[sş]a|fidan ?g/i.test(a)&&g.px[g.eo[e]]<0) { const i=g.eo[e],j=g.eo[e+1]-1; console.log(e,a,'c',g.eC[e],'hw',g.hw[e],'L',g.el[e].toFixed(0),[g.px[i]|0,g.py[i]|0,g.px[j]|0,g.py[j]|0].join()); } }
+console.log(g.sinif, 'zem', [[-3012,1836],[-3034,1821],[-2995,1828],[-2509,1480],[-2181,1407],[-1849,1332],[-1592,1273],[-1054,1153],[-883,1115],[-351,952],[-1518,990],[-970,1100]].map(q=>q.join()+':'+g.zemin(...q).toFixed(1)).join('  '));

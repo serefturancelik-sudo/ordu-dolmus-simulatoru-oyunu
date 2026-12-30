@@ -1,0 +1,2 @@
+// duman testi: menüden ilk sefere girer
+export default async ({ p, sec, log }) => { const t = Date.now(); await p.click('.ana'); try { await p.waitForFunction(() => O.hal === 'oyun', null, { timeout: 60000, polling: 500 }); } catch { log('oyuna girmedi'); } log(Date.now() - t, 'ms', await sec(() => JSON.stringify({ hal: O.hal, gec: O.gec, hat: O.sefer?.h.k, kare: O.don, hazir: O.d.hazirMi(O.S.x, O.S.y, 1), hata: window.HATA || '' }))); };

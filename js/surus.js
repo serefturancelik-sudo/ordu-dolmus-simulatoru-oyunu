@@ -1,0 +1,57 @@
+// Sürüş fiziği: tekerlek modeli, motor ve şanzıman, süspansiyon, çarpışma
+import * as THREE from 'three';
+import { CH, sik, serit, hatNokta } from './veri.js';
+export { serit };
+const OZ = { dolmus: { m: 5.6, P: 118, a: 2.1, diz: 7.0, sus: 1.0, dg: [0, 9, 19, 32, 48, 70, 200] }, otobus: { m: 13.5, P: 210, a: 1.55, diz: 9.5, sus: 1.15, dg: [0, 11, 21, 33, 48, 66, 200] }, yolcu: { m: 16.5, P: 300, a: 1.5, diz: 9.5, sus: 1.1, dg: [0, 12, 24, 38, 55, 78, 200] } };
+export class Surus {
+  constructor(d, arac, ad) { this.d = d; this.A = arac; this.o = OZ[ad]; this.m = arac.m; this.x = this.y = this.z = this.a = this.v = 0; this.direk = 0; this.dg = 0; this.ivme = 0; this.yanal = 0; this.vites = 1; this.kad = 1; this.devir = 0; this.gt = 0; this.sp = { r: 0, vr: 0, p: 0, vp: 0, h: 0, vh: 0 }; this.eg = 0; this.yt = 0; this.kontak = 1; this.elFreni = 1; this.km = 0; this.te = [0, 0, 0, 0]; this.carp = 0; this._o = {}; this.M = new THREE.Matrix4(); this.dis = 1; this.e = new THREE.Euler(0, 0, 0, 'YXZ'); this.sars = 0; }
+  koy(x, y, a, z) { this.x = x; this.y = y; this.a = a; this.v = 0; this.ivme = 0; this.direk = this.dg = 0; this.z = this._h(x, y, z ?? 1e4 - 0); if (z === undefined) this.z = this._h(x, y, this.d.g.zemin(x, y) + 1); Object.assign(this.sp, { r: 0, vr: 0, p: 0, vp: 0, h: 0, vh: 0 }); this.eg = this.yt = 0; this.ilk = 1; this._matris(); }
+  _h(x, y, z) { this.d.yukseklik(x, y, z, this._o); return this._o.h; }
+  // yerel (sağ, ileri) -> dünya planı
+  nok(r, f) { const c = Math.cos(this.a), s = Math.sin(this.a); return [this.x + c * f + s * r, this.y + s * f - c * r]; }
+  guncelle(dt, G) { const n = Math.min(6, Math.max(1, Math.ceil(dt / .017))); for (let i = 0; i < n; i++) this._adim(dt / n, G); this._matris(); }
+  _adim(dt, G) {
+    const { o, m } = this, v = this.v, av = Math.abs(v), kmh = av * 3.6, WB = m.WB;
+    // direksiyon: dg -1..1 (+ sağ)
+    const hz = G.analog ? 5.5 : (2.1 / (1 + av * .055)); this.dg += sik(sik(G.dir, -1, 1) - this.dg, -hz * dt, hz * dt); const ay = 3.5, dm = Math.min(.74, Math.atan(WB * ay / Math.max(1, v * v))); this.direk = this.dg * dm; this.dirAci = this.dg * (dm / .74 * 6.2 + .5 * Math.min(1, av / 8));
+    // motor
+    const R = this.vites === -1, N = this.vites === 0; let gaz = this.kontak ? G.gaz : 0; if (G.kilit) gaz = 0; const DG = o.dg; if (!R && !N) { while (this.kad < 6 && kmh > DG[this.kad] + (gaz > .8 ? 2 : -2) && this.gt <= 0) { this.kad++; this.gt = .38; } while (this.kad > 1 && kmh < DG[this.kad - 1] - 6 && this.gt <= 0) { this.kad--; this.gt = .25; } } else this.kad = 1; this.gt -= dt;
+    const u = R ? sik(kmh / 14, 0, 1) : sik((kmh - DG[this.kad - 1] * .55) / Math.max(6, DG[this.kad] - DG[this.kad - 1] * .55), 0, 1.1), hd = this.kontak ? (N ? 680 + gaz * 1500 : Math.max(680 + gaz * 380, 780 + u * 1450 + gaz * 110)) : 0; this.devir += (hd - this.devir) * Math.min(1, dt * (this.gt > 0 ? 5 : 3.4)); this.yuk = gaz * (this.gt > 0 ? .3 : 1);
+    let F = 0; if (!N && this.gt < .12) { const lim = R ? 4.2 : 32; F = gaz * Math.min(o.a, o.P / o.m / Math.max(1.2, av)) * (av > lim ? 0 : 1) * (R ? -.7 : 1); } if (!N && gaz < .02 && this.kontak && !G.kilit && !this.elFreni && G.fren < .02 && av < 1.3) F += (R ? -1 : 1) * .35;
+    // eğim, sürtünme, fren
+    const yol = this.t0 === 1; F -= 9.6 * Math.sin(this.eg); let sr = .085 + .0009 * v * v + (yol ? 0 : .5) + (gaz < .02 && av > 2 && !N ? .22 : 0); const fr = G.fren * 6.2 + (this.elFreni ? 5.5 : 0) + sr + (G.kilit && av < 1.5 ? 3 : 0); let v2 = v + F * dt; const dv = fr * dt; v2 = Math.abs(v2) <= dv ? 0 : v2 - Math.sign(v2) * dv; if (v !== 0 && v2 !== 0 && Math.sign(v) !== Math.sign(v2) && G.fren > .1) v2 = 0; const iv = (v2 - v) / dt; this.ivme += (iv - this.ivme) * Math.min(1, dt * 9); this.v = v2;
+    // konum
+    const w = v2 * Math.tan(this.direk) / WB; this.yanal += (w * v2 - this.yanal) * Math.min(1, dt * 8); this.a -= w * dt; const c = Math.cos(this.a), s = Math.sin(this.a); this.x += c * v2 * dt; this.y += s * v2 * dt; this.km += Math.abs(v2) * dt / 1000;
+    this._carpis(dt);
+    // zemin
+    const T = [[-1, 0], [1, 0], [-1, WB], [1, WB]], H = []; let t = 0; for (const [r, f] of T) { const [x, y] = this.nok(r * m.W * .42, f); H.push(this._h(x, y, this.z + (f ? WB * Math.sin(this.eg) : 0))); t += this._o.t === 1 ? 1 : 0; } this.t0 = t >= 2 ? 1 : 0; const ar = (H[0] + H[1]) / 2, on = (H[2] + H[3]) / 2, eg = Math.atan2(on - ar, WB), yt = Math.atan2((H[0] + H[2] - H[1] - H[3]) / 2, m.W * .84);
+    const kz = this.ilk ? 1 : Math.min(1, dt * 16); const z0 = this.z; this.z += sik((ar - this.z) * kz, -8 * dt - (this.ilk ? 1e3 : 0), 8 * dt + (this.ilk ? 1e3 : 0)); this.eg += (eg - this.eg) * (this.ilk ? 1 : Math.min(1, dt * 8)); this.yt += (yt - this.yt) * (this.ilk ? 1 : Math.min(1, dt * 7)); this.ilk = 0;
+    const dz = (this.z - z0) / dt; const q = this.sp, pur = yol ? .012 : .07; const gr = (Math.sin(this.km * 1900) + Math.sin(this.km * 3130 + 1)) * pur * Math.min(1, av / 6); // yol pürüzü
+    q.vr += ((-this.yanal * .0165 / o.sus - q.r) * 34 - q.vr * 5.4 + gr * 2) * dt; q.r += q.vr * dt; q.vp += ((-this.ivme * .0125 / o.sus - q.p) * 36 - q.vp * 6 + gr) * dt; q.p += q.vp * dt; q.vh += ((-q.h) * 70 - q.vh * 8 - (dz - (this.dz || 0)) * 2.2 / Math.max(dt, .004) * .1 + gr * 5) * dt; q.h = sik(q.h + q.vh * dt, -.09, .09); this.dz = dz; this.sars *= Math.exp(-dt * 5);
+  }
+  // dış hat noktaları: binalar, direkler, park araçları, trafik
+  _carpis(dt) {
+    this.carp = Math.max(0, this.carp - dt); const { d, m } = this, g = d.g, yar = m.L / 2 + .6, [cx, cy] = this.nok(0, -(m.zF + m.zR) / 2), W = m.W / 2, f0 = -m.zR, f1 = -m.zF; let px = 0, py = 0, sert = 0, kim = '';
+    const c = Math.cos(this.a), s = Math.sin(this.a), P = this._p ||= []; P.length = 0; for (const f of [f1, f1 * .66 + f0 * .34, f1 * .33 + f0 * .67, f0]) for (const r of [-W, W]) P.push(this.x + c * f + s * r, this.y + s * f - c * r); P.push(this.x + c * f1, this.y + s * f1, this.x + c * f0, this.y + s * f0);
+    const it = (x, y, ad, k = 1) => { px += x; py += y; if (k > sert) { sert = k; kim = ad; } };
+    const daire = (x, y, r, ad, h) => { const dx = x - this.x, dy = y - this.y, f = dx * c + dy * s, q = dx * s - dy * c; if (f < f0 - r || f > f1 + r || Math.abs(q) > W + r) return; if (h !== undefined && Math.abs(h - this.z) > 4) return; const kf = f > (f0 + f1) / 2 ? f1 + r - f : f0 - r - f, kr = q > 0 ? q - W - r : q + W + r; if (Math.abs(kr) < Math.abs(kf)) it(s * kr, -c * kr, ad); else it(-c * kf, -s * kf, ad); };
+    const i0 = Math.floor((cx - yar - g.X0) / CH), i1 = Math.floor((cx + yar - g.X0) / CH), j0 = Math.floor((cy - yar - g.Y0) / CH), j1 = Math.floor((cy + yar - g.Y0) / CH); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const p = d.par.get(i + '_' + j); if (!p) continue; const lx = cx - p.ox, ly = cy - p.oy;
+      if (p.pn) { if (!p.kb) { const B = p.kb = []; let o = 0; for (const n of p.pn) { let a = 1e9, b = 1e9, e = -1e9, f = -1e9; for (let k = 0; k < n; k++) { const x = p.pf[(o + k) * 2], y = p.pf[(o + k) * 2 + 1]; a = Math.min(a, x); e = Math.max(e, x); b = Math.min(b, y); f = Math.max(f, y); } B.push([o, n, a, b, e, f]); o += n; } } for (const [o, n, a, b, e, f] of p.kb) { if (lx < a - yar || lx > e + yar || ly < b - yar || ly > f + yar) continue; let en = 0, ex = 0, ey = 0; for (let k = 0; k < P.length; k += 2) { const x = P[k] - p.ox, y = P[k + 1] - p.oy; let ic = false, dm = 1e9, nx = 0, ny = 0; for (let u = 0, v = n - 1; u < n; v = u++) { const ax = p.pf[(o + v) * 2], ay = p.pf[(o + v) * 2 + 1], bx = p.pf[(o + u) * 2], by = p.pf[(o + u) * 2 + 1]; if ((ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax) ic = !ic; const wx = bx - ax, wy = by - ay, t = sik(((x - ax) * wx + (y - ay) * wy) / (wx * wx + wy * wy + 1e-9), 0, 1), qx = ax + wx * t - x, qy = ay + wy * t - y, D = qx * qx + qy * qy; if (D < dm) { dm = D; nx = qx; ny = qy; } } if (ic && dm > en) { en = dm; ex = nx; ey = ny; } } const hs = this.hos || 0; if (en > hs * hs) it(ex, ey, 'bina'); else if (en > 0) { /* dar köşe toleransı */ }
+        else for (let k = 0; k < n; k++) { const x = p.pf[(o + k) * 2] + p.ox, y = p.pf[(o + k) * 2 + 1] + p.oy; if (!hs) daire(x, y, .01, 'bina'); } } }
+      const L = p.lam; if (L) for (let k = 0; k < L.length; k += 5) { const x = p.ox + L[k], y = p.oy - L[k + 2]; if (Math.abs(x - cx) < yar && Math.abs(y - cy) < yar) daire(x, y, .16, 'direk', L[k + 1]); } const V = p.ara; if (V) for (let k = 0; k < V.length; k += 7) { const x = p.ox + V[k], y = p.oy - V[k + 2]; if (Math.abs(x - cx) < yar + 2 && Math.abs(y - cy) < yar + 2) { const ca = Math.cos(V[k + 3]) * 1.25, sa = Math.sin(V[k + 3]) * 1.25; daire(x + ca, y + sa, .85, 'araç', V[k + 1]); daire(x - ca, y - sa, .85, 'araç', V[k + 1]); } } const T = p.aga; if (T) for (let k = 0; k < T.length; k += 6) { if (T[k + 3] === 5) continue; const x = p.ox + T[k], y = p.oy - T[k + 2]; if (Math.abs(x - cx) < yar && Math.abs(y - cy) < yar) daire(x, y, .2, 'ağaç', T[k + 1]); }
+    }
+    if (this.engel) this.engel(cx, cy, yar, daire);
+    if (sert) { const l = Math.hypot(px, py), k = l > .6 ? .6 / l : 1; this.x += px * k; this.y += py * k; const n = l > 1e-6 ? Math.abs((px * c + py * s) / l) : 0, vh = Math.abs(this.v) * n; if (vh > .8 && this.carp <= 0) { this.carp = 1.2; this.sars = Math.min(1, vh / 6); this.olay && this.olay('carp', { hiz: vh * 3.6, kim }); } this.v *= 1 - Math.min(1, n * 1.4 + .02); if (n > .5 && vh > 1.2) this.v = -Math.sign(this.v || 1) * .3; }
+  }
+  _matris() { const e = this.e.set(this.eg, this.a - Math.PI / 2, this.yt), A = this.A, q = this.sp; A.kok.matrix.makeRotationFromEuler(e).setPosition(this.x, this.z, -this.y); this.M.makeRotationFromEuler(e.set(-q.p, 0, q.r)).setPosition(0, q.h, 0); A.govde.matrix.copy(this.M); }
+}
+// ---------- hat güzergâhı: şerit çizgisi örneklenmiş noktalar
+export class Rota {
+  constructor(g, yon) {
+    this.g = g; this.yon = yon; const { X, Y, Z, S, E, top } = hatNokta(g, yon);
+    this.X = X; this.Y = Y; this.Z = Z; this.S = S; this.E = E; this.top = top; this.n = X.length; this.dur = yon.si.map((i, k) => ({ ...g.m.durak[i], i, s: yon.ss[k], ad: (yon.ad && yon.ad[k]) || g.m.durak[i].n })); this.i = 0; this.uz = 0;
+  }
+  nok(s, o = {}) { let a = 0, b = this.n - 1; const S = this.S; while (b - a > 1) { const m = (a + b) >> 1; if (S[m] <= s) a = m; else b = m; } const t = sik((s - S[a]) / (S[b] - S[a] || 1), 0, 1); o.x = this.X[a] + (this.X[b] - this.X[a]) * t; o.y = this.Y[a] + (this.Y[b] - this.Y[a]) * t; o.z = this.Z[a] + (this.Z[b] - this.Z[a]) * t; const l = Math.hypot(this.X[b] - this.X[a], this.Y[b] - this.Y[a]) || 1; o.dx = (this.X[b] - this.X[a]) / l; o.dy = (this.Y[b] - this.Y[a]) / l; o.i = a; return o; }
+  izle(x, y) { let bi = this.i, bd = 1e18; const a = Math.max(0, this.i - 12), b = Math.min(this.n - 1, this.i + 45); for (let i = a; i < b; i++) { const d = (this.X[i] - x) ** 2 + (this.Y[i] - y) ** 2 + Math.max(0, i - this.i - 14) * 6; if (d < bd) { bd = d; bi = i; } } if (bd > 6400) for (let i = 0; i < this.n; i++) { const d = (this.X[i] - x) ** 2 + (this.Y[i] - y) ** 2; if (d < bd * .5) { bd = d; bi = i; } } this.i = bi; const j = Math.min(bi + 1, this.n - 1), k = Math.max(0, j - 1), wx = this.X[j] - this.X[k], wy = this.Y[j] - this.Y[k], t = sik(((x - this.X[k]) * wx + (y - this.Y[k]) * wy) / (wx * wx + wy * wy + 1e-9), 0, 1); this.uz = Math.hypot(x - this.X[k] - wx * t, y - this.Y[k] - wy * t); this.s = this.S[k] + (this.S[j] - this.S[k]) * t; return this.s; }
+}
